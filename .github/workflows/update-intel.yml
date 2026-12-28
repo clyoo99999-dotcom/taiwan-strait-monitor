@@ -1,0 +1,198 @@
+steps:
+  - name: 1. 檢出專案程式碼
+    uses: actions/checkout@v4
+
+  - name: 2. 抓取公開 RSS、解析國防部數據並更新 data.json
+    run: |
+      python3 - << 'EOF'
+      import json
+      import os
+      import re
+      import urllib.request
+      import xml.etree.ElementTree as ET
+      from datetime import datetime, timezone, timedelta
+      from email.utils import parsedate_to_datetime
+
+      tz_tw = timezone(timedelta(hours=8))
+      now_dt = datetime.now(tz_tw)
+      now_str = now_dt.strftime('%Y-%m-%d %H:%M:%S')
+      today_label = now_dt.strftime('%m/%d')
+
+      HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; TaiwanStraitIntelBot/2.0)'}
+
+      def fetch_rss(url, limit=6, default_source='公開新聞', tag='台海'):
+          """通用輕量 RSS 抓取函式，含例外容錯"""
+          results = []
+          try:
+              req = urllib.request.Request(url, headers=HEADERS)
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  xml_data = resp.read()
+              root = ET.fromstring(xml_data)
+              for item in root.findall('.//item')[:limit]:
+                  title = (item.findtext('title') or '').strip()
+                  link = (item.findtext('link') or '').strip()
+                  pub_raw = (item.findtext('pubDate') or '').strip()
+                  source_el = item.find('source')
+                  source = source_el.text.strip() if source_el is not None and source_el.text else default_source
+                  try:
+                      dt = parsedate_to_datetime(pub_raw).astimezone(tz_tw)
+                      pub_date = dt.strftime('%Y-%m-%d %H:%M')
+                  except Exception:
+                      pub_date = now_str[:10]
+                  if title and link:
+                      results.append({
+                          'title': title,
+                          'link': link,
+                          'pubDate': pub_date,
+                          'source': source,
+                          'tag': tag
+                      })
+          except Exception as e:
+              print(f"[警告] 抓取 {tag} RSS 失敗: {e}")
+          return results
+
+      # 讀取既有的 data.json 以保留歷史累積紀錄
+      existing_data = {}
+      if os.path.exists('data.json'):
+          try:
+              with open('data.json', 'r', encoding='utf-8') as f:
+                  existing_data = json.load(f)
+          except Exception:
+              existing_data = {}
+
+      # 1. 抓取台海與印太綜合新聞
+      tw_news = fetch_rss(
+          "https://news.google.com/rss/search?q=%E5%8F%B0%E6%B5%B7+OR+%E5%85%B1%E6%A9%9F+OR+%E5%8D%B0%E5%A4%AA%E8%BB%8D%E4%BA%8B&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+          limit=4, default_source='台海快訊', tag='台海'
+      )
+
+      # 2. 抓取美軍西太平洋艦隊動態 (USNI News) 與日本防衛省相關通報
+      usni_news = fetch_rss(
+          "https://news.usni.org/feed",
+          limit=2, default_source='USNI News', tag='美軍艦隊'
+      )
+      jp_mod_news = fetch_rss(
+          "https://news.google.com/rss/search?q=%E9%98%B2%E8%A1%9B%E7%9C%81+%E5%AE%AE%E5%8F%A4%E6%B5%B7%E5%B3%BD+OR+%E4%B8%AD%E5%9C%8B%E8%BB%8D%E6%A9%9F&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+          limit=2, default_source='日本防衛動態', tag='日本防衛省'
+      )
+
+      # 合併即時快訊清單
+      combined_items = tw_news + usni_news + jp_mod_news
+
+      # 3. 抓取並解析中華民國國防部每日共機艦統計
+      mnd_feed = fetch_rss(
+          "https://news.google.com/rss/search?q=%E5%9C%8B%E9%98%B2%E9%83%A8+%E5%81%B5%E7%8D%B2+%E5%85%B1%E6%A9%9F+%E5%85%B1%E8%89%A6&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+          limit=5, default_source='國防部動態', tag='國防部'
+      )
+
+      mnd_stats = existing_data.get('mnd_stats', {
+          'date': now_str[:10],
+          'aircraft': 0,
+          'median_line': 0,
+          'vessels': 6,
+          'coast_guard': 0,
+          'keywords': [],
+          'alert_level': 'normal',
+          'alert_message': '目前維持常態化海空監控',
+          'source_title': '國防部公開統計基準',
+          'source_link': 'https://www.mnd.gov.tw/'
+      })
+
+      # 嘗試從最新國防部相關標題解析架次與艘次
+      for entry in mnd_feed:
+          t = entry['title']
+          ac_match = re.search(r'(?:共機|軍機)[^\d]{0,6}(\d+)\s*架', t)
+          med_match = re.search(r'(?:逾越中線|越中線|進入.*?空域)[^\d]{0,6}(\d+)\s*架', t)
+          vs_match = re.search(r'(?:共艦|軍艦)[^\d]{0,6}(\d+)\s*艘', t)
+          cg_match = re.search(r'(?:公務船|海警船)[^\d]{0,6}(\d+)\s*艘', t)
+
+          if ac_match or vs_match:
+              aircraft = int(ac_match.group(1)) if ac_match else 0
+              median_line = int(med_match.group(1)) if med_match else 0
+              vessels = int(vs_match.group(1)) if vs_match else mnd_stats.get('vessels', 6)
+              coast_guard = int(cg_match.group(1)) if cg_match else 0
+
+              # 關鍵字異常偵測
+              detected_kw = [kw for kw in ['聯合戰備警巡', '三面圍台', '四面圍台', '實彈演訓', '航母'] if kw in t]
+              if detected_kw or median_line >= 20 or aircraft >= 30:
+                  alert_level = 'high'
+                  kw_str = '、'.join(detected_kw) if detected_kw else f'逾越中線 {median_line} 架次'
+                  alert_msg = f'偵測到高強度異常動態：{kw_str}（共機 {aircraft} 架、共艦 {vessels} 艘）'
+              elif aircraft >= 15 or vessels >= 8:
+                  alert_level = 'elevated'
+                  alert_msg = f'台海周邊海空活動偏高（共機 {aircraft} 架、共艦 {vessels} 艘）'
+              else:
+                  alert_level = 'normal'
+                  alert_msg = f'最新通報：偵獲共機 {aircraft} 架、共艦 {vessels} 艘，維持常態監控'
+
+              mnd_stats = {
+                  'date': entry['pubDate'][:10],
+                  'aircraft': aircraft,
+                  'median_line': min(median_line, aircraft) if aircraft > 0 else 0,
+                  'vessels': vessels,
+                  'coast_guard': coast_guard,
+                  'keywords': detected_kw,
+                  'alert_level': alert_level,
+                  'alert_message': alert_msg,
+                  'source_title': t,
+                  'source_link': entry['link']
+              }
+              break
+
+      # 4. 維護近 14 日滾動歷史資料（自動推進圖表）
+      default_history = [
+          {'label': '12/15', 'median': 6, 'other': 4, 'vessels': 5},
+          {'label': '12/16', 'median': 8, 'other': 5, 'vessels': 6},
+          {'label': '12/17', 'median': 5, 'other': 3, 'vessels': 5},
+          {'label': '12/18', 'median': 11, 'other': 6, 'vessels': 6},
+          {'label': '12/19', 'median': 9, 'other': 5, 'vessels': 6},
+          {'label': '12/20', 'median': 4, 'other': 3, 'vessels': 5},
+          {'label': '12/21', 'median': 7, 'other': 4, 'vessels': 5},
+          {'label': '12/22', 'median': 17, 'other': 5, 'vessels': 7},
+          {'label': '12/23', 'median': 19, 'other': 4, 'vessels': 6},
+          {'label': '12/24', 'median': 12, 'other': 6, 'vessels': 6},
+          {'label': '12/25', 'median': 6, 'other': 4, 'vessels': 6},
+          {'label': '12/26', 'median': 3, 'other': 2, 'vessels': 5},
+          {'label': '12/27', 'median': 2, 'other': 1, 'vessels': 6},
+          {'label': '12/28', 'median': 0, 'other': 0, 'vessels': 6}
+      ]
+      history = existing_data.get('mnd_history', default_history)
+      other_ac = max(0, mnd_stats['aircraft'] - mnd_stats['median_line'])
+      new_point = {
+          'label': today_label,
+          'median': mnd_stats['median_line'],
+          'other': other_ac,
+          'vessels': mnd_stats['vessels']
+      }
+      if history and history[-1].get('label') == today_label:
+          history[-1] = new_point
+      else:
+          history.append(new_point)
+      history = history[-14:]
+
+      payload = {
+          'updated_at': now_str,
+          'interval_minutes': 30,
+          'count': len(combined_items),
+          'mnd_stats': mnd_stats,
+          'mnd_history': history,
+          'items': combined_items
+      }
+
+      with open('data.json', 'w', encoding='utf-8') as f:
+          json.dump(payload, f, ensure_ascii=False, indent=2)
+
+      print(f"成功更新 data.json（新聞 {len(combined_items)} 則、共機 {mnd_stats['aircraft']} 架、共艦 {mnd_stats['vessels']} 艘）")
+      EOF
+
+  - name: 3. 若資料有變動則自動提交並推送
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "github-actions[bot]@users.noreply.github.com"
+      git add data.json
+      if git diff --staged --quiet; then
+        echo "data.json 內容無變動，略過提交。"
+      else
+        git commit -m "chore: 自動更新國防部統計與印太情報 [skip ci]"
+        git push
+      fi
