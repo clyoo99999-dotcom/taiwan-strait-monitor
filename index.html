@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台海局勢與美日韓公開資訊綜合分析平台</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入 Google Fonts: Inter 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    },
+                    colors: {
+                        navy: {
+                            950: '#050a14',
+                            900: '#0a1224',
+                            800: '#111c36',
+                            700: '#1b2a4d',
+                            600: '#273b66'
+                        },
+                        risk: {
+                            low: '#10b981',      // 低風險 綠色
+                            mod: '#f59e0b',      // 中度 黃色
+                            high: '#f97316',     // 高度 橘色
+                            critical: '#ef4444'  // 極高 紅色
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050a14;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(27, 42, 77, 0.35) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+        /* 自訂滑桿樣式 */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1b2a4d;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0a1224;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* 微妙的卡片邊框光澤 */
+        .intel-card {
+            background: rgba(17, 28, 54, 0.72);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .intel-card:hover {
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- 免責聲明橫幅 -->
+    <div class="bg-amber-950/70 border-b border-amber-500/30 text-amber-200 text-xs sm:text-sm py-2 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 text-center">
+            <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <span><strong>資料基準：</strong>已整合截至 <strong>2026 年 12 月 28 日</strong> 之公開即時新聞與國防部統計（純前端靜態頁面無法直接背景爬蟲，如需每秒自動抓取需另接後端 RSS/API）。</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-navy-900/90 backdrop-blur-md border-b border-slate-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- 標題與識別 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-900/40 shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white">
+                            台海局勢與美日韓公開資訊綜合分析平台
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-400 flex flex-wrap items-center gap-2">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>即時系統時間 (台北)：<strong id="live-clock" class="font-mono text-slate-200">--:--:--</strong></span>
+                            <span class="hidden sm:inline text-slate-600">|</span>
+                            <span>公開新聞與國防部數據</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 快速導覽頁籤 -->
+                <nav class="flex flex-wrap gap-1.5 sm:gap-2">
+                    <a href="#overview" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition">綜合風險總覽</a>
+                    <a href="#countries" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent transition">美日韓觀點</a>
+                    <a href="#indopacific" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent transition">印太軍事動態</a>
+                    <a href="#pla-incursions" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent transition">中共海空侵擾</a>
+                    <a href="#simulator" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent transition">風險模擬器</a>
+                    <a href="#timeline" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent transition">時間軸與來源</a>
+                </nav>
+            </div>
+            <!-- 即時情報來源快速捷徑列 -->
+            <div class="flex flex-wrap items-center gap-2 pb-3 pt-1 border-t border-slate-800/70 text-[11px]">
+                <span class="text-slate-400 font-semibold flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                    即時情報來源：
+                </span>
+                <a href="https://www.mnd.gov.tw/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-700/70 text-sky-300 hover:border-sky-400 transition">🇹🇼 中華民國國防部 ↗</a>
+                <a href="https://www.pacom.mil/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-700/70 text-blue-300 hover:border-blue-400 transition">🇺🇸 US INDOPACOM ↗</a>
+                <a href="https://ipdefenseforum.com/zh-hant/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-700/70 text-emerald-300 hover:border-emerald-400 transition">🌐 IPDForum 印太論壇 ↗</a>
+                <a href="https://www.mod.go.jp/" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-700/70 text-rose-300 hover:border-rose-400 transition">🇯🇵 日本防衛省 ↗</a>
+                <button onclick="openDeployModal()" class="ml-auto px-2.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 font-semibold transition flex items-center gap-1">
+                    🚀 如何免費發布上線
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- 即時新聞快訊列 (Live RSS Feed) -->
+        <section id="live-news-bar" class="intel-card rounded-2xl p-4 sm:p-5 border border-sky-500/30">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/50">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
+                        LIVE
+                    </span>
+                    <h2 class="text-sm font-bold text-white">台海與印太即時新聞快訊</h2>
+                    <span id="rss-status" class="text-[11px] text-slate-400">正在同步最新公開消息...</span>
+                </div>
+                <button onclick="fetchLiveNews()" class="self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-navy-700 text-sky-300 border border-slate-700 transition flex items-center gap-1.5">
+                    <span>↻</span> 刷新即時新聞
+                </button>
+            </div>
+            <!-- 自動異常預警橫幅（當排程偵測到聯合戰備警巡或高架次逾越中線時顯示） -->
+            <div id="auto-alert-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span id="auto-alert-badge" class="px-2 py-0.5 rounded font-bold shrink-0">自動預警</span>
+                    <span id="auto-alert-text" class="font-medium"></span>
+                </div>
+                <a id="auto-alert-link" href="https://www.mnd.gov.tw/" target="_blank" rel="noopener noreferrer" class="underline shrink-0 font-medium">檢視來源 ↗</a>
+            </div>
+            <div id="live-news-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <!-- 由 JavaScript 動態載入 -->
+            </div>
+        </section>
+
+        <!-- 區塊 1: 綜合風險總覽 (Dashboard Overview) -->
+        <section id="overview" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Section 01 // Overview</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">綜合風險總覽</h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-400">整合美、日、韓官方公開指標推算之動態風險評估</p>
+            </div>
+
+            <!-- 頂部數據列：儀表板 + 4個子維度卡片 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 綜合危機指數儀表板 (Gauge) -->
+                <div class="lg:col-span-5 intel-card rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold text-slate-200">綜合危機指數</h3>
+                        <span id="overall-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500/20 text-orange-400 border border-orange-500/40">
+                            警戒 / Elevated
+                        </span>
+                    </div>
+                    
+                    <div class="relative w-full max-w-[280px] aspect-[2/1.15] flex items-center justify-center my-2">
+                        <canvas id="gaugeChart"></canvas>
+                        <div class="absolute bottom-2 flex flex-col items-center text-center pointer-events-none">
+                            <span id="overall-score-display" class="text-5xl font-black font-mono tracking-tight text-white">64</span>
+                            <span class="text-xs text-slate-400 mt-1">風險值 (0–100)</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full grid grid-cols-4 gap-1 text-[10px] text-center pt-3 border-t border-slate-700/50">
+                        <div class="text-emerald-400">0–30 低風險</div>
+                        <div class="text-amber-400">31–55 中度</div>
+                        <div class="text-orange-400 font-bold">56–75 高度</div>
+                        <div class="text-red-400">76–100 極高</div>
+                    </div>
+                </div>
+
+                <!-- 4 個維度子分數卡片 -->
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 軍事活動 -->
+                    <div class="intel-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium">軍事活動與灰色地帶</p>
+                                <h4 id="sub-military" class="text-3xl font-bold font-mono text-orange-400 mt-1">72</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-orange-500/10 text-orange-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="w-full bg-navy-900 rounded-full h-1.5 overflow-hidden">
+                                <div id="bar-military" class="bg-orange-500 h-1.5 rounded-full transition-all duration-500" style="width: 72%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2">依據美日官方通報之機艦逾越中線與演訓頻率</p>
+                        </div>
+                    </div>
+
+                    <!-- 外交與法理 -->
+                    <div class="intel-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium">外交辭令與聯合聲明</p>
+                                <h4 id="sub-diplomatic" class="text-3xl font-bold font-mono text-amber-400 mt-1">58</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="w-full bg-navy-900 rounded-full h-1.5 overflow-hidden">
+                                <div id="bar-diplomatic" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 58%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2">反映美日韓三邊高峰會與 G7 聲明措辭強度</p>
+                        </div>
+                    </div>
+
+                    <!-- 經濟與航道 -->
+                    <div class="intel-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium">經濟與海空航道風險</p>
+                                <h4 id="sub-economic" class="text-3xl font-bold font-mono text-sky-400 mt-1">61</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-sky-500/10 text-sky-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="w-full bg-navy-900 rounded-full h-1.5 overflow-hidden">
+                                <div id="bar-economic" class="bg-sky-500 h-1.5 rounded-full transition-all duration-500" style="width: 61%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2">評估半導體供應鏈韌性與 SLOC 海運保險指數</p>
+                        </div>
+                    </div>
+
+                    <!-- 同盟聯動 -->
+                    <div class="intel-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium">區域同盟聯動規模</p>
+                                <h4 id="sub-alliance" class="text-3xl font-bold font-mono text-emerald-400 mt-1">65</h4>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="w-full bg-navy-900 rounded-full h-1.5 overflow-hidden">
+                                <div id="bar-alliance" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 65%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2">美日韓「自由之刃」等聯合軍演與情報共享</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 圖表列：12個月趨勢圖 + 指標雷達圖 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 過去 12 個月風險趨勢折線圖 -->
+                <div class="lg:col-span-8 intel-card rounded-2xl p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-sm font-semibold text-white">過去 12 個月風險趨勢分析</h3>
+                        <div class="flex items-center gap-4 text-xs text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>綜合風險指數</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>美日韓官方警戒關聯度</span>
+                        </div>
+                    </div>
+                    <div class="h-[260px] w-full">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 指標雷達圖 -->
+                <div class="lg:col-span-4 intel-card rounded-2xl p-6 flex flex-col">
+                    <h3 class="text-sm font-semibold text-white mb-4">五維度評估雷達圖</h3>
+                    <div class="flex-1 min-h-[240px] flex items-center justify-center">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 區塊 2: 美、日、韓政府公開資訊交叉分析 -->
+        <section id="countries" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Section 02 // Official Perspectives</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">美、日、韓政府公開資訊交叉分析</h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-400">比較三國核心戰略文件與對台海安全之敏感度評估</p>
+            </div>
+
+            <!-- 三欄對比卡片 (桌機三欄，手機單欄) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- 美國 (US) -->
+                <article class="intel-card rounded-2xl p-6 flex flex-col border-t-4 border-t-blue-500">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🇺🇸</span>
+                            <div>
+                                <h3 class="text-lg font-bold text-white">美國 (United States)</h3>
+                                <p class="text-xs text-blue-400 font-medium">印太戰略與綜合嚇阻核心</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-blue-500/15 text-blue-300 px-2 py-0.5 rounded border border-blue-500/30">高關注</span>
+                    </div>
+
+                    <div class="space-y-4 text-sm text-slate-300 flex-1">
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">官方關注焦點</h4>
+                            <p class="leading-relaxed">維持台海現狀、強化台灣不對稱防衛能力，並透過印太司令部 (INDOPACOM) 協調盟邦反制片面改變現狀之軍事行動。</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">公開文件摘要</h4>
+                            <ul class="list-disc list-inside space-y-1 text-slate-300 text-xs sm:text-sm">
+                                <li><strong class="text-white">《中國軍力報告》</strong>：定期評估解放軍跨海投射與聯合作戰能力。</li>
+                                <li><strong class="text-white">國務院聲明</strong>：重申「台灣關係法」與六項保證。</li>
+                                <li><strong class="text-white">INDOPACOM 動態</strong>：強化第一島鏈部署與聯合後勤韌性。</li>
+                            </ul>
+                        </div>
+                        <!-- 敏感度指標條狀圖 -->
+                        <div class="pt-3 border-t border-slate-700/50 space-y-2.5">
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">台海風險敏感度指標</h4>
+                            <div class="space-y-1.5 text-xs">
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>軍事介入與協防意願</span><span class="font-mono text-blue-400">85%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-blue-500 h-1.5 rounded-full" style="width: 85%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>飛彈庫存與基地依賴敏感度</span><span class="font-mono text-sky-400">91%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-sky-400 h-1.5 rounded-full" style="width: 91%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 日本 (JP) -->
+                <article class="intel-card rounded-2xl p-6 flex flex-col border-t-4 border-t-rose-500">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🇯🇵</span>
+                            <div>
+                                <h3 class="text-lg font-bold text-white">日本 (Japan)</h3>
+                                <p class="text-xs text-rose-400 font-medium">西南諸島前沿防衛與撤離整備</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-rose-500/15 text-rose-300 px-2 py-0.5 rounded border border-rose-500/30">高度警惕</span>
+                    </div>
+
+                    <div class="space-y-4 text-sm text-slate-300 flex-1">
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">官方關注焦點</h4>
+                            <p class="leading-relaxed">新版安保三文件沿用中國為「最大戰略挑戰」，並首度排定 2027 年 1 月於先島諸島（含與那國町）進行居民實地撤離演練。</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">公開文件摘要</h4>
+                            <ul class="list-disc list-inside space-y-1 text-slate-300 text-xs sm:text-sm">
+                                <li><strong class="text-white">《新版安保三文件》</strong>：2026/12/25 通過，維持中國為最大戰略挑戰。</li>
+                                <li><strong class="text-white">先島諸島撤離演練</strong>：2027/01/22–23 舉行首次實地居民撤離。</li>
+                                <li><strong class="text-white">防衛省通報</strong>：持續監測共機進入宮古海峽與東部空域動態。</li>
+                            </ul>
+                        </div>
+                        <div class="pt-3 border-t border-slate-700/50 space-y-2.5">
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">台海風險敏感度指標</h4>
+                            <div class="space-y-1.5 text-xs">
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>西南諸島戰事波及風險</span><span class="font-mono text-rose-400">88%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-rose-500 h-1.5 rounded-full" style="width: 88%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>美軍基地支援關鍵度</span><span class="font-mono text-amber-400">82%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-amber-400 h-1.5 rounded-full" style="width: 82%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 南韓 (KR) -->
+                <article class="intel-card rounded-2xl p-6 flex flex-col border-t-4 border-t-teal-500">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🇰🇷</span>
+                            <div>
+                                <h3 class="text-lg font-bold text-white">南韓 (South Korea)</h3>
+                                <p class="text-xs text-teal-400 font-medium">印太航道安全與美韓延伸嚇阻</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-teal-500/15 text-teal-300 px-2 py-0.5 rounded border border-teal-500/30">審慎關注</span>
+                    </div>
+
+                    <div class="space-y-4 text-sm text-slate-300 flex-1">
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">官方關注焦點</h4>
+                            <p class="leading-relaxed">兼顧朝鮮半島核嚇阻與台海周邊 SLOC 航運安全；駐韓美軍基地與領空開放與否，對美軍援台部署及美國民意具有關鍵連動效果。</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">公開文件摘要</h4>
+                            <ul class="list-disc list-inside space-y-1 text-slate-300 text-xs sm:text-sm">
+                                <li><strong class="text-white">美韓核武嚇阻聲明</strong>：2026/12/21 重申半島與區域聯防承諾。</li>
+                                <li><strong class="text-white">印太戰略報告</strong>：反對片面以武力改變區域現狀。</li>
+                                <li><strong class="text-white">航道與供應鏈</strong>：高度依賴經由台灣海峽之能源與半導體貿易。</li>
+                            </ul>
+                        </div>
+                        <div class="pt-3 border-t border-slate-700/50 space-y-2.5">
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">台海風險敏感度指標</h4>
+                            <div class="space-y-1.5 text-xs">
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>航道中斷經濟衝擊</span><span class="font-mono text-teal-400">79%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-teal-400 h-1.5 rounded-full" style="width: 79%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-0.5"><span>駐韓美軍聯動敏感度</span><span class="font-mono text-sky-400">70%</span></div>
+                                    <div class="w-full bg-navy-900 h-1.5 rounded-full overflow-hidden"><div class="bg-sky-400 h-1.5 rounded-full" style="width: 70%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- 2026/12/11 KEI / YouGov 民調洞察卡片 -->
+            <div class="intel-card rounded-2xl p-5 sm:p-6 border border-sky-500/30 bg-gradient-to-r from-navy-800/90 via-navy-800/70 to-blue-950/50">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-2 max-w-4xl">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">2026-12-11 民調洞察</span>
+                            <h3 class="text-sm sm:text-base font-bold text-white">KEI（美國韓國經濟研究所）/ YouGov 美國民眾協防台灣意願調查</h3>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            調查顯示盟邦支援與軍備存量直接左右美國民意：若<strong>日本</strong>或<strong>南韓</strong>拒絕開放美軍基地與領空，美國民眾支持協防台灣的意願分別下降約 <strong class="text-rose-400">8 個百分點</strong> 與 <strong class="text-amber-400">7 個百分點</strong>；其中<strong>「美軍防空飛彈庫存是否充足」</strong>更是最關鍵變數，若庫存不足，支持度將驟降 <strong class="text-red-400">11 個百分點</strong>。
+                        </p>
+                    </div>
+                    <div class="shrink-0 flex flex-col sm:flex-row md:flex-col gap-2 text-xs">
+                        <div class="px-3 py-2 rounded-xl bg-navy-950/70 border border-slate-700/60 text-center">
+                            <span class="text-slate-400 block text-[10px]">防空飛彈庫存不足</span>
+                            <span class="font-mono text-lg font-black text-red-400">-11%</span>
+                        </div>
+                        <a href="https://keia.org/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-center font-medium transition">
+                            來源：KEI 官網 ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 區塊 3: 印太軍事動態 (Indo-Pacific Military Updates) -->
+        <section id="indopacific" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Section 03 // Indo-Pacific Military Updates</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">印太軍事動態（2026 年 12 月即時新聞）</h2>
+                </div>
+                <!-- 動態分類篩選器 -->
+                <div class="flex flex-wrap gap-1.5" id="indopac-filters">
+                    <button onclick="filterIndoPac('all')" data-cat="all" class="indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 text-white transition">全部</button>
+                    <button onclick="filterIndoPac('exercise')" data-cat="exercise" class="indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">聯演與部署</button>
+                    <button onclick="filterIndoPac('base')" data-cat="base" class="indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">基地與防務</button>
+                    <button onclick="filterIndoPac('quad')" data-cat="quad" class="indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">美菲與四方安全對話</button>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400 -mt-3">＊已更新至 2026 年 12 月 21–26 日之公開新聞動態，每張卡片均附可點擊之來源連結。</p>
+
+            <!-- 印太軍事動態卡片網格 -->
+            <div id="indopac-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- 由 JavaScript 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- 區塊 4: 中共海空侵擾監測 (PLA Air & Maritime Incursions) -->
+        <section id="pla-incursions" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-rose-400">Section 04 // PLA Air & Maritime Incursions</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">中共海空侵擾監測（2026/12/23–12/28 實測）</h2>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-400">資料來源：中華民國國防部 12/28 公布統計 &amp; 國防安全研究院 12/26 分析</p>
+            </div>
+
+            <!-- 近 24 小時 KPI 數據列 (2026/12/27 06:00 – 12/28 06:00) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="intel-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
+                    <p class="text-xs text-slate-400 font-medium">最新 24 小時偵獲共機 (12/27–28)</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="kpi-pla-aircraft" class="text-3xl font-black font-mono text-emerald-400">0</span>
+                        <span class="text-xs text-slate-400">架次</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">昨日無共機擾台，呈現間歇高強度輪替</p>
+                </div>
+
+                <div class="intel-card rounded-2xl p-5 border-l-4 border-l-sky-500">
+                    <p class="text-xs text-slate-400 font-medium">最新 24 小時偵獲共艦 (12/27–28)</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="kpi-pla-vessels" class="text-3xl font-black font-mono text-sky-400">6</span>
+                        <span class="text-xs text-slate-400">艘次</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">持續在台海周邊海域常態化活動</p>
+                </div>
+
+                <div class="intel-card rounded-2xl p-5 border-l-4 border-l-amber-500">
+                    <p class="text-xs text-slate-400 font-medium">2026 年度趨勢：中國公務船</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="kpi-pla-coastguard" class="text-3xl font-black font-mono text-amber-400">3.4×</span>
+                        <span class="text-xs text-slate-400">較 2025 同期</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">國防院 12/26 分析：灰色地帶執法倍增</p>
+                </div>
+
+                <div class="intel-card rounded-2xl p-5 border-l-4 border-l-rose-500">
+                    <p class="text-xs text-slate-400 font-medium">2026 年度趨勢：量減質變</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="kpi-pla-median" class="text-3xl font-black font-mono text-rose-400">+37%</span>
+                        <span class="text-xs text-slate-400">東部空域</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">總架次減 48%，但東部空域逆勢增 37%</p>
+                </div>
+            </div>
+
+            <!-- 近期高峰對比卡片 (2026/12/23–12/24 聯合戰備警巡) -->
+            <div class="intel-card rounded-2xl p-5 border border-rose-500/35 bg-gradient-to-r from-rose-950/35 to-navy-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">近期高峰對比</span>
+                        <h3 class="text-sm sm:text-base font-bold text-white">2026/12/23–12/24「聯合戰備警巡」三面圍台</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        12/22–12/23 罕見連續兩日實施聯合戰備警巡，高峰期偵獲共機 <strong class="text-rose-400">23 架次</strong>（其中 <strong class="text-orange-400">19 架次</strong> 逾越中線三面圍台）、共艦 <strong class="text-sky-400">6 艘</strong>、公務船 <strong class="text-amber-400">5 艘</strong>；出動主力機種涵蓋<strong>殲-10、殲-16、蘇愷-30、空警-500、運油-20、運-9</strong>。
+                    </p>
+                </div>
+                <div class="shrink-0">
+                    <a href="https://www.mnd.gov.tw/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-medium transition">
+                        查詢國防部即時動態 ↗
+                    </a>
+                </div>
+            </div>
+
+            <!-- 圖表與空域簡報列 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 近 14 日雙軸複合趨勢圖 -->
+                <div class="lg:col-span-8 intel-card rounded-2xl p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-sm font-semibold text-white">近 14 日共機與共艦每日擾台趨勢（含 12/22–24 高峰與 12/28 歸零）</h3>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>逾越中線架次</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span>其他偵獲架次</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>共艦艘次 (右軸)</span>
+                        </div>
+                    </div>
+                    <div class="h-[280px] w-full">
+                        <canvas id="plaTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 機種分布環圈圖與空域簡報 -->
+                <div class="lg:col-span-4 intel-card rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white mb-3">聯合戰備警巡機種結構</h3>
+                        <div class="h-[175px] w-full flex items-center justify-center">
+                            <canvas id="plaTypeChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1.5 text-xs text-slate-300">
+                        <h4 class="font-semibold text-sky-400">主要活動空域簡報（國防院分析）</h4>
+                        <p>• <strong class="text-white">東部空域 (+37%)：</strong>逆勢成長最顯著，顯示遠海長航與反介入部署強化。</p>
+                        <p>• <strong class="text-white">三面圍台演訓：</strong>殲-10/16/蘇愷-30 搭配空警-500、運油-20、運-9 聯合執行。</p>
+                        <p>• <strong class="text-white">海上公務船 (3.4×)：</strong>取代部分單純軍機騷擾，形成常態灰色地帶施壓。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 區塊 5: 互動式危機程度模擬器 (Risk Weight Simulator) -->
+        <section id="simulator" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Section 05 // Interactive Simulator</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">互動式危機程度模擬器</h2>
+                </div>
+                <!-- 預設情境按鈕 -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyPreset('baseline')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition">
+                        平時基準
+                    </button>
+                    <button onclick="applyPreset('elevated')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-500/15 text-orange-300 border border-orange-500/40 hover:bg-orange-500/25 transition">
+                        高度緊張
+                    </button>
+                    <button onclick="applyPreset('critical')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/15 text-red-300 border border-red-500/40 hover:bg-red-500/25 transition">
+                        危機升級
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 滑桿控制區 -->
+                <div class="lg:col-span-7 intel-card rounded-2xl p-6 space-y-6">
+                    <!-- 滑桿 1 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="slider-military" class="text-sm font-medium text-slate-200">軍事活動與灰色地帶衝突（美/日公開通報頻率）</label>
+                            <span id="val-military" class="font-mono text-sm font-bold text-orange-400 bg-navy-900 px-2 py-0.5 rounded">72</span>
+                        </div>
+                        <input type="range" id="slider-military" min="0" max="100" value="72" class="w-full" oninput="updateSimulator()">
+                    </div>
+
+                    <!-- 滑桿 2 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="slider-diplomatic" class="text-sm font-medium text-slate-200">外交辭令與聯合聲明強度（美日韓三邊高峰會等）</label>
+                            <span id="val-diplomatic" class="font-mono text-sm font-bold text-amber-400 bg-navy-900 px-2 py-0.5 rounded">58</span>
+                        </div>
+                        <input type="range" id="slider-diplomatic" min="0" max="100" value="58" class="w-full" oninput="updateSimulator()">
+                    </div>
+
+                    <!-- 滑桿 3 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="slider-economic" class="text-sm font-medium text-slate-200">海空航道與供應鏈干擾風險</label>
+                            <span id="val-economic" class="font-mono text-sm font-bold text-sky-400 bg-navy-900 px-2 py-0.5 rounded">61</span>
+                        </div>
+                        <input type="range" id="slider-economic" min="0" max="100" value="61" class="w-full" oninput="updateSimulator()">
+                    </div>
+
+                    <!-- 滑桿 4 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="slider-alliance" class="text-sm font-medium text-slate-200">區域同盟聯合軍演規模</label>
+                            <span id="val-alliance" class="font-mono text-sm font-bold text-emerald-400 bg-navy-900 px-2 py-0.5 rounded">65</span>
+                        </div>
+                        <input type="range" id="slider-alliance" min="0" max="100" value="65" class="w-full" oninput="updateSimulator()">
+                    </div>
+
+                    <!-- 滑桿 5 (新增：共機/共艦海空侵擾強度) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="slider-incursion" class="text-sm font-medium text-slate-200">共機/共艦海空侵擾強度（逾越中線與戰備警巡）</label>
+                            <span id="val-incursion" class="font-mono text-sm font-bold text-rose-400 bg-navy-900 px-2 py-0.5 rounded">70</span>
+                        </div>
+                        <input type="range" id="slider-incursion" min="0" max="100" value="70" class="w-full" oninput="updateSimulator()">
+                    </div>
+
+                    <p class="text-xs text-slate-400 pt-2 border-t border-slate-700/50">
+                        ＊調整滑桿將即時重新計算權重並連動更新上方「綜合風險總覽」之儀表板、子分數與雷達圖，以及「中共海空侵擾監測」KPI 數值模擬。
+                    </p>
+                </div>
+
+                <!-- 動態情境分析摘要 -->
+                <div class="lg:col-span-5 intel-card rounded-2xl p-6 flex flex-col justify-between bg-gradient-to-br from-navy-800 to-navy-900">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-white">動態情境分析摘要</h3>
+                            <span id="sim-level-tag" class="px-2.5 py-1 rounded text-xs font-bold bg-orange-500/20 text-orange-400 border border-orange-500/40">高度警戒</span>
+                        </div>
+                        <div class="flex items-baseline gap-2 mb-4">
+                            <span id="sim-score" class="text-5xl font-black font-mono text-white">64</span>
+                            <span class="text-sm text-slate-400">/ 100 模擬綜合風險分</span>
+                        </div>
+                        <p id="sim-summary" class="text-sm leading-relaxed text-slate-300 bg-navy-950/60 p-4 rounded-xl border border-slate-700/50">
+                            目前模擬指標顯示台海區域處於<strong>高度警戒狀態</strong>。軍事灰色地帶活動與美日韓聯合軍演規模同步偏高，顯示各方正強化前沿嚇阻。建議持續追蹤美日防衛省每日航跡通報與主要航運保險費率變化。
+                        </p>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-500 font-mono">
+                        WEIGHTS: MIL 25% | INC 25% | DIP 15% | ECO 20% | ALLY 15%
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 區塊 6: 重要公開事件時間軸與官方來源 -->
+        <section id="timeline" class="scroll-mt-28 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Section 06 // Timeline & Sources</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">重要公開事件時間軸</h2>
+                </div>
+                <!-- 國家篩選器 -->
+                <div class="flex flex-wrap gap-1.5" id="timeline-filters">
+                    <button onclick="filterTimeline('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 text-white transition">全部</button>
+                    <button onclick="filterTimeline('US')" data-filter="US" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">🇺🇸 美國</button>
+                    <button onclick="filterTimeline('JP')" data-filter="JP" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">🇯🇵 日本</button>
+                    <button onclick="filterTimeline('KR')" data-filter="KR" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition">🇰🇷 南韓</button>
+                </div>
+            </div>
+
+            <!-- 時間軸內容區 -->
+            <div id="timeline-container" class="space-y-4">
+                <!-- 由 JavaScript 動態渲染 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾與官方公開資訊入口 -->
+    <footer class="mt-16 border-t border-slate-800 bg-navy-900/90 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div>
+                <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                    美、日、韓政府公開資訊官方入口清單
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+                    <a href="https://www.defense.gov/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-blue-500/50 transition flex items-center justify-between">
+                        <span>🇺🇸 美國國防部 (DoD)</span><span class="text-slate-500">↗</span>
+                    </a>
+                    <a href="https://www.state.gov/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-blue-500/50 transition flex items-center justify-between">
+                        <span>🇺🇸 美國國務院 (State Dept.)</span><span class="text-slate-500">↗</span>
+                    </a>
+                    <a href="https://www.mod.go.jp/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-rose-500/50 transition flex items-center justify-between">
+                        <span>🇯🇵 日本防衛省 (MOD)</span><span class="text-slate-500">↗</span>
+                    </a>
+                    <a href="https://www.mofa.go.jp/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-rose-500/50 transition flex items-center justify-between">
+                        <span>🇯🇵 日本外務省 (MOFA)</span><span class="text-slate-500">↗</span>
+                    </a>
+                    <a href="https://www.mnd.go.kr/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-teal-500/50 transition flex items-center justify-between">
+                        <span>🇰🇷 南韓國防部 (MND)</span><span class="text-slate-500">↗</span>
+                    </a>
+                    <a href="https://www.mofa.go.kr/" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-800/80 border border-slate-700/50 hover:border-teal-500/50 transition flex items-center justify-between">
+                        <span>🇰🇷 南韓外交部 (MOFA)</span><span class="text-slate-500">↗</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+                <p>© 2026 台海局勢與美日韓公開資訊綜合分析平台 — 僅供研究與教育展示用途</p>
+                <p>指標架構參考：公開政策白皮書與地緣政治風險模型</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 網站免費部署上線教學 Modal -->
+    <div id="deploy-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="intel-card bg-navy-900 rounded-2xl max-w-lg w-full p-6 border border-sky-500/40 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <span>🚀</span> 將此分析平台免費發布成公開網站
+                </h3>
+                <button onclick="closeDeployModal()" class="text-slate-400 hover:text-white text-xl leading-none px-2 py-1">✕</button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                本網站已打包為單一獨立檔案 <code class="px-1.5 py-0.5 rounded bg-navy-800 text-sky-300 font-mono">index.html</code>，無需後端伺服器，透過以下任一免費服務即可在 1 分鐘內取得專屬公開網址：
+            </p>
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3.5 rounded-xl bg-navy-800/80 border border-slate-700/60">
+                    <h4 class="font-bold text-emerald-400 mb-1">方法一：Netlify Drop（最快速、免寫指令）</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                        <li>將此檔案下載並命名為 <code class="text-sky-300">index.html</code>，放進一個空資料夾。</li>
+                        <li>前往 <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">app.netlify.com/drop ↗</a>，直接把整個資料夾拖曳到網頁中。</li>
+                        <li>等待約 10 秒即可獲得免費 HTTPS 網址分享給他人。</li>
+                    </ol>
+                </div>
+                <div class="p-3.5 rounded-xl bg-navy-800/80 border border-slate-700/60">
+                    <h4 class="font-bold text-sky-400 mb-1">方法二：GitHub Pages（適合長期維護）</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                        <li>在 GitHub 建立一個公開 Repository 並上傳 <code class="text-sky-300">index.html</code>。</li>
+                        <li>將排程檔放到 <code class="text-sky-300">.github/workflows/update-intel.yml</code>，系統即會每 30 分鐘自動抓取新聞並更新 <code class="text-sky-300">data.json</code>。</li>
+                        <li>進入 <strong>Settings → Pages</strong>，將 Branch 設為 <code class="text-sky-300">main</code> 後儲存即可上線。</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeDeployModal()" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-white transition">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 互動與圖表邏輯 -->
+    <script>
+        // 1. 時間軸公開事件模擬資料
+        const timelineEvents = [
+            {
+                date: "2026-11",
+                country: "US",
+                countryLabel: "美國",
+                badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
+                title: "美國國防部發布年度《中國軍力報告》摘要架構",
+                desc: "報告持續追蹤台海周邊海空聯合演習規模、兩棲投射能力與區域反介入/區域拒止 (A2/AD) 能量評估。"
+            },
+            {
+                date: "2026-09",
+                country: "JP",
+                countryLabel: "日本",
+                badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+                title: "日本防衛省發布最新《防衛白皮書》",
+                desc: "重申「台灣周邊情勢穩定對日本安全保障及國際社會極為重要」，並說明西南諸島防衛強化進度。"
+            },
+            {
+                date: "2026-07",
+                country: "KR",
+                countryLabel: "南韓",
+                badgeColor: "bg-teal-500/20 text-teal-300 border-teal-500/40",
+                title: "南韓參與美日韓三邊防長會談與安全合作聲明",
+                desc: "強調透過印太戰略框架維持航行自由，並高度關注東北亞海空交通線 (SLOC) 之穩定。"
+            },
+            {
+                date: "2026-05",
+                country: "US",
+                countryLabel: "美國",
+                badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
+                title: "美國國務院與盟邦重申反對片面改變台海現狀",
+                desc: "透過 G7 及雙邊外長會議聯合聲明，重申台海和平穩定是全球繁榮與供應鏈安全不可或缺的要素。"
+            },
+            {
+                date: "2026-03",
+                country: "JP",
+                countryLabel: "日本",
+                badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+                title: "美日自衛隊統合司令部協作機制進一步落實",
+                desc: "提升情報共享與突發事態應變速度，強化第一島鏈整體嚇阻姿態。"
+            }
+        ];
+
+        function renderTimeline(filter = 'all') {
+            const container = document.getElementById('timeline-container');
+            const filtered = filter === 'all' ? timelineEvents : timelineEvents.filter(e => e.country === filter);
+            
+            container.innerHTML = filtered.map(ev => `
+                <div class="intel-card rounded-xl p-5 flex flex-col sm:flex-row gap-4 items-start hover:translate-x-1 transition-transform">
+                    <div class="shrink-0 flex sm:flex-col items-center sm:items-start gap-2 sm:w-28">
+                        <span class="font-mono text-sm font-bold text-sky-400">${ev.date}</span>
+                        <span class="px-2 py-0.5 text-[11px] font-bold rounded border ${ev.badgeColor}">${ev.countryLabel}</span>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-white">${ev.title}</h4>
+                        <p class="text-sm text-slate-300 leading-relaxed">${ev.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterTimeline(country) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === country) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 text-white transition';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition';
+                }
+            });
+            renderTimeline(country);
+        }
+
+        // 1.5 印太軍事動態真實新聞資料 (2026 年 12 月)
+        const indoPacUpdates = [
+            {
+                date: "2026-12-26",
+                category: "base",
+                region: "印太區域",
+                countries: "🇺🇸 美國 / 印太地主國",
+                title: "印太地主國要求美國陸軍延長飛彈系統部署時間",
+                desc: "為持續強化第一島鏈前進嚇阻與防空反艦能量，地主國正式請求美軍延長新型陸基飛彈系統之駐防與演訓週期。",
+                impact: "高",
+                impactStyle: "bg-red-500/20 text-red-400 border-red-500/40",
+                sourceName: "Indo-Pacific Defense FORUM",
+                sourceUrl: "https://ipdefenseforum.com/zh-hant/"
+            },
+            {
+                date: "2026-12-25",
+                category: "base",
+                region: "第一島鏈 / 台灣",
+                countries: "🇺🇸 美國 / 🇹🇼 台灣",
+                title: "美軍新版網路戰略唯一點名中國，防網攻阻礙援台",
+                desc: "強化第一島鏈防禦與抗毀性，防止中國透過網攻癱瘓美軍援台後勤；印太司令部同步洽談對台軍事網路防禦合作。",
+                impact: "高",
+                impactStyle: "bg-red-500/20 text-red-400 border-red-500/40",
+                sourceName: "自由時報",
+                sourceUrl: "https://def.ltn.com.tw/"
+            },
+            {
+                date: "2026-12-25",
+                category: "exercise",
+                region: "沖繩先島諸島",
+                countries: "🇯🇵 日本",
+                title: "日本宣布 2027 年 1 月舉行首次先島諸島居民實地撤離演練",
+                desc: "預計於 2027/01/22–23 進行含與那國町在內之實地撤離；同日通過新版安保三文件，沿用中國為「最大戰略挑戰」。",
+                impact: "高",
+                impactStyle: "bg-red-500/20 text-red-400 border-red-500/40",
+                sourceName: "VOA 美國之音",
+                sourceUrl: "https://www.voacantonese.com/"
+            },
+            {
+                date: "2026-12-24",
+                category: "quad",
+                region: "巴士海峽 / 菲律賓",
+                countries: "🇵🇭 菲律賓 / 🇺🇸 美國",
+                title: "美菲透過「齊心協力」演習強化海上互通性與戰略機場",
+                desc: "雙方建立海上操作互通性，並將升級強化鄰近台灣與巴士海峽南側之戰略機場（12/20 確認推進）。",
+                impact: "高",
+                impactStyle: "bg-red-500/20 text-red-400 border-red-500/40",
+                sourceName: "IPDForum",
+                sourceUrl: "https://ipdefenseforum.com/zh-hant/"
+            },
+            {
+                date: "2026-12-21",
+                category: "exercise",
+                region: "朝鮮半島 / 東北亞",
+                countries: "🇰🇷 南韓 / 🇺🇸 美國",
+                title: "南韓與美國重申核武嚇阻承諾，強化半島與區域聯防",
+                desc: "透過美韓同盟延伸嚇阻機制維持東北亞戰略穩定，並強調區域基地與領空協調對印太安全的關鍵地位。",
+                impact: "中",
+                impactStyle: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+                sourceName: "IPDForum",
+                sourceUrl: "https://ipdefenseforum.com/zh-hant/"
+            }
+        ];
+
+        function renderIndoPac(cat = 'all') {
+            const container = document.getElementById('indopac-container');
+            const filtered = cat === 'all' ? indoPacUpdates : indoPacUpdates.filter(item => item.category === cat);
+            container.innerHTML = filtered.map(item => `
+                <article class="intel-card rounded-2xl p-5 flex flex-col justify-between gap-4 border-t-2 border-t-sky-500/50 hover:border-t-sky-400 transition">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-mono text-sky-400 font-bold">${item.date}</span>
+                            <span class="px-2 py-0.5 rounded border text-[11px] font-bold ${item.impactStyle}">對台影響：${item.impact}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span>📍 ${item.region}</span>
+                            <span>•</span>
+                            <span>${item.countries}</span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-bold text-white leading-snug">${item.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">來源：${item.sourceName}</span>
+                        <a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 font-medium transition">
+                            檢視來源 ↗
+                        </a>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function filterIndoPac(cat) {
+            document.querySelectorAll('.indopac-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 text-white transition';
+                } else {
+                    btn.className = 'indopac-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-navy-800 text-slate-300 hover:bg-navy-700 transition';
+                }
+            });
+            renderIndoPac(cat);
+        }
+
+        // 2. 圖表初始化 (Chart.js)
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = '"Noto Sans TC", "Inter", sans-serif';
+
+        // 半圓儀表板 (Gauge)
+        const gaugeCtx = document.getElementById('gaugeChart').getContext('2d');
+        let gaugeChart = new Chart(gaugeCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [64, 36],
+                    backgroundColor: ['#f97316', '#1b2a4d'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270,
+                    cutout: '78%',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                animation: { duration: 600 }
+            }
+        });
+
+        // 過去 12 個月趨勢折線圖
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                datasets: [
+                    {
+                        label: '綜合風險指數',
+                        data: [52, 54, 58, 63, 68, 62, 60, 65, 67, 62, 66, 64],
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.12)',
+                        borderWidth: 2.5,
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 3
+                    },
+                    {
+                        label: '美日韓官方警戒關聯度',
+                        data: [48, 50, 55, 60, 64, 59, 57, 61, 65, 60, 63, 62],
+                        borderColor: '#38bdf8',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.35,
+                        fill: false,
+                        pointRadius: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { min: 0, max: 100, grid: { color: 'rgba(148, 163, 184, 0.08)' } },
+                    x: { grid: { display: false } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 五維度評估雷達圖
+        const radarCtx = document.getElementById('radarChart').getContext('2d');
+        let radarChart = new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: ['軍事活動', '外交辭令', '經濟航道', '同盟聯動', '海空侵擾'],
+                datasets: [{
+                    label: '當前風險評估',
+                    data: [72, 58, 61, 65, 70],
+                    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                    borderColor: '#38bdf8',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#38bdf8',
+                    pointBorderColor: '#0a1224',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0,
+                        max: 100,
+                        ticks: { display: false, stepSize: 25 },
+                        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                        angleLines: { color: 'rgba(148, 163, 184, 0.15)' },
+                        pointLabels: { color: '#cbd5e1', font: { size: 11 } }
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 近 14 日共機與共艦每日擾台趨勢圖 (反映 12/22–12/24 高峰與 12/28 共機 0 / 共艦 6)
+        const plaTrendCtx = document.getElementById('plaTrendChart').getContext('2d');
+        let plaTrendChart = new Chart(plaTrendCtx, {
+            type: 'bar',
+            data: {
+                labels: ['12/15', '12/16', '12/17', '12/18', '12/19', '12/20', '12/21', '12/22', '12/23', '12/24', '12/25', '12/26', '12/27', '12/28'],
+                datasets: [
+                    {
+                        label: '逾越中線架次',
+                        data: [6, 8, 5, 11, 9, 4, 7, 17, 19, 12, 6, 3, 2, 0],
+                        backgroundColor: 'rgba(244, 63, 94, 0.85)',
+                        borderRadius: 4,
+                        stack: 'aircraft',
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: '其他偵獲架次',
+                        data: [4, 5, 3, 6, 5, 3, 4, 5, 4, 6, 4, 2, 1, 0],
+                        backgroundColor: 'rgba(100, 116, 139, 0.65)',
+                        borderRadius: 4,
+                        stack: 'aircraft',
+                        yAxisID: 'y'
+                    },
+                    {
+                        type: 'line',
+                        label: '共艦艘次',
+                        data: [5, 6, 5, 6, 6, 5, 5, 7, 6, 6, 6, 5, 6, 6],
+                        borderColor: '#38bdf8',
+                        backgroundColor: '#38bdf8',
+                        borderWidth: 2.5,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { stacked: true, grid: { display: false } },
+                    y: {
+                        stacked: true,
+                        position: 'left',
+                        title: { display: true, text: '共機 (架次)', color: '#94a3b8', font: { size: 11 } },
+                        grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                        suggestedMax: 30
+                    },
+                    y1: {
+                        position: 'right',
+                        title: { display: true, text: '共艦 (艘次)', color: '#38bdf8', font: { size: 11 } },
+                        grid: { drawOnChartArea: false },
+                        min: 0,
+                        max: 12
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 擾台機種分布環圈圖
+        const plaTypeCtx = document.getElementById('plaTypeChart').getContext('2d');
+        new Chart(plaTypeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['戰鬥機 (殲-10/11/16等)', '無人機', '預警機 / 反潛機', '轟炸機 (轟-6)'],
+                datasets: [{
+                    data: [58, 20, 14, 8],
+                    backgroundColor: ['#f43f5e', '#38bdf8', '#f59e0b', '#8b5cf6'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '64%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { boxWidth: 10, padding: 10, font: { size: 11 }, color: '#cbd5e1' }
+                    }
+                }
+            }
+        });
+
+        // 3. 互動式模擬器邏輯
+        function getRiskStyle(score) {
+            if (score <= 30) return { label: '低風險 / Low', color: '#10b981', badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' };
+            if (score <= 55) return { label: '中度注意 / Moderate', color: '#f59e0b', badge: 'bg-amber-500/20 text-amber-400 border-amber-500/40' };
+            if (score <= 75) return { label: '警戒 / Elevated', color: '#f97316', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/40' };
+            return { label: '極高風險 / Critical', color: '#ef4444', badge: 'bg-red-500/20 text-red-400 border-red-500/40' };
+        }
+
+        function updateSimulator() {
+            const mil = parseInt(document.getElementById('slider-military').value, 10);
+            const dip = parseInt(document.getElementById('slider-diplomatic').value, 10);
+            const eco = parseInt(document.getElementById('slider-economic').value, 10);
+            const ally = parseInt(document.getElementById('slider-alliance').value, 10);
+            const inc = parseInt(document.getElementById('slider-incursion').value, 10);
+
+            // 更新滑桿數字
+            document.getElementById('val-military').textContent = mil;
+            document.getElementById('val-diplomatic').textContent = dip;
+            document.getElementById('val-economic').textContent = eco;
+            document.getElementById('val-alliance').textContent = ally;
+            document.getElementById('val-incursion').textContent = inc;
+
+            // 權重計算：軍事25% + 海空侵擾25% + 外交15% + 經濟20% + 同盟15%
+            const overall = Math.round(mil * 0.25 + inc * 0.25 + dip * 0.15 + eco * 0.20 + ally * 0.15);
+            const style = getRiskStyle(overall);
+
+            // 更新模擬器區塊
+            document.getElementById('sim-score').textContent = overall;
+            const simTag = document.getElementById('sim-level-tag');
+            simTag.textContent = style.label;
+            simTag.className = `px-2.5 py-1 rounded text-xs font-bold border ${style.badge}`;
+
+            // 更新動態摘要文字
+            let summaryText = '';
+            if (overall <= 30) {
+                summaryText = '目前模擬指標顯示區域處於<strong>平時低風險基準</strong>。各國維持常態外交溝通，中共海空活動維持低檔，海空航道與半導體供應鏈運作平穩。';
+            } else if (overall <= 55) {
+                summaryText = '目前模擬指標處於<strong>中度注意狀態</strong>。周邊存在局部海空警巡或外交摩擦，但仍處於各方可控範圍。美日韓三國通常透過常態聯合聲明呼籲克制。';
+            } else if (overall <= 75) {
+                summaryText = '目前模擬指標顯示台海區域處於<strong>高度警戒狀態</strong>。共機逾越中線架次與灰色地帶壓力同步偏高，印太聯演頻率增加。建議密切追蹤國防部每日通報與航運保險費率變化。';
+            } else {
+                summaryText = '警告：目前模擬指標已達<strong>極高風險等級</strong>。海空侵擾強度大幅升級，航道與供應鏈面臨實質干擾威脅，美日韓同盟極可能啟動最高層級安全磋商與緊急應變協調機制。';
+            }
+            document.getElementById('sim-summary').innerHTML = summaryText;
+
+            // 同步更新頂部「綜合風險總覽」
+            document.getElementById('overall-score-display').textContent = overall;
+            const overallBadge = document.getElementById('overall-badge');
+            overallBadge.textContent = style.label;
+            overallBadge.className = `px-2.5 py-1 rounded-full text-xs font-bold border ${style.badge}`;
+
+            document.getElementById('sub-military').textContent = mil;
+            document.getElementById('bar-military').style.width = `${mil}%`;
+            document.getElementById('sub-diplomatic').textContent = dip;
+            document.getElementById('bar-diplomatic').style.width = `${dip}%`;
+            document.getElementById('sub-economic').textContent = eco;
+            document.getElementById('bar-economic').style.width = `${eco}%`;
+            document.getElementById('sub-alliance').textContent = ally;
+            document.getElementById('bar-alliance').style.width = `${ally}%`;
+
+            // 更新儀表板圖表
+            gaugeChart.data.datasets[0].data = [overall, 100 - overall];
+            gaugeChart.data.datasets[0].backgroundColor = [style.color, '#1b2a4d'];
+            gaugeChart.update();
+
+            // 更新雷達圖
+            radarChart.data.datasets[0].data = [mil, dip, eco, ally, inc];
+            radarChart.update();
+        }
+
+        function applyPreset(type) {
+            const presets = {
+                baseline: { mil: 28, dip: 25, eco: 22, ally: 35, inc: 25 },
+                elevated: { mil: 72, dip: 58, eco: 61, ally: 65, inc: 70 },
+                critical: { mil: 92, dip: 88, eco: 85, ally: 90, inc: 95 }
+            };
+            const p = presets[type];
+            document.getElementById('slider-military').value = p.mil;
+            document.getElementById('slider-diplomatic').value = p.dip;
+            document.getElementById('slider-economic').value = p.eco;
+            document.getElementById('slider-alliance').value = p.ally;
+            document.getElementById('slider-incursion').value = p.inc;
+            updateSimulator();
+        }
+
+        // 4. 即時台北時間與 RSS 新聞快訊串接
+        function updateClock() {
+            const now = new Date();
+            const formatted = now.toLocaleString('zh-TW', {
+                timeZone: 'Asia/Taipei',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            const el = document.getElementById('live-clock');
+            if (el) el.textContent = formatted;
+        }
+
+        // 離線或 API 限流時之備援快訊資料
+        const fallbackNews = [
+            {
+                title: "國防部公布最新台海周邊海空動態：持續嚴密監控共艦常態化活動",
+                pubDate: "2026-12-28",
+                source: "中華民國國防部",
+                link: "https://www.mnd.gov.tw/"
+            },
+            {
+                title: "日本通過新版安保三文件並規劃 2027 年 1 月先島諸島居民實地撤離演練",
+                pubDate: "2026-12-25",
+                source: "VOA / 防衛省",
+                link: "https://www.mod.go.jp/"
+            },
+            {
+                title: "美軍新版網路戰略強化第一島鏈韌性，防範網攻阻礙印太後勤支援",
+                pubDate: "2026-12-25",
+                source: "US INDOPACOM",
+                link: "https://www.pacom.mil/"
+            },
+            {
+                title: "美菲持續強化巴士海峽南側戰略機場與海上聯合作戰互通性",
+                pubDate: "2026-12-24",
+                source: "IPDForum",
+                link: "https://ipdefenseforum.com/zh-hant/"
+            }
+        ];
+
+        function renderLiveNews(items) {
+            const list = document.getElementById('live-news-list');
+            if (!list) return;
+            list.innerHTML = items.slice(0, 8).map(item => `
+                <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-navy-900/80 border border-slate-700/60 hover:border-sky-400/60 transition flex flex-col justify-between gap-2 group">
+                    <div class="space-y-1.5">
+                        ${item.tag ? `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">${item.tag}</span>` : ''}
+                        <p class="text-slate-200 group-hover:text-sky-300 font-medium leading-snug line-clamp-2">${item.title}</p>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span class="truncate max-w-[140px]">${item.source || '公開新聞'}</span>
+                        <span class="font-mono shrink-0">${item.pubDate} ↗</span>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        // 將排程解析出的國防部統計與 14 日歷史同步至儀表板 KPI、預警橫幅與圖表
+        function applyMndAutoData(stats, history) {
+            if (stats) {
+                const acEl = document.getElementById('kpi-pla-aircraft');
+                const vsEl = document.getElementById('kpi-pla-vessels');
+                if (acEl && typeof stats.aircraft === 'number') acEl.textContent = stats.aircraft;
+                if (vsEl && typeof stats.vessels === 'number') vsEl.textContent = stats.vessels;
+
+                const banner = document.getElementById('auto-alert-banner');
+                const badge = document.getElementById('auto-alert-badge');
+                const text = document.getElementById('auto-alert-text');
+                const link = document.getElementById('auto-alert-link');
+
+                if (banner && stats.alert_message) {
+                    banner.classList.remove('hidden');
+                    if (stats.alert_level === 'high') {
+                        banner.className = 'mb-3 px-3.5 py-2.5 rounded-xl border border-red-500/50 bg-red-950/50 text-red-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                        badge.className = 'px-2 py-0.5 rounded font-bold bg-red-500/30 text-red-200 shrink-0';
+                        badge.textContent = '⚠ 高度異常警報';
+                    } else if (stats.alert_level === 'elevated') {
+                        banner.className = 'mb-3 px-3.5 py-2.5 rounded-xl border border-orange-500/50 bg-orange-950/40 text-orange-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                        badge.className = 'px-2 py-0.5 rounded font-bold bg-orange-500/30 text-orange-200 shrink-0';
+                        badge.textContent = '⚡ 警戒提示';
+                    } else {
+                        banner.className = 'mb-3 px-3.5 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                        badge.className = 'px-2 py-0.5 rounded font-bold bg-emerald-500/25 text-emerald-300 shrink-0';
+                        badge.textContent = '✓ 國防部自動同步';
+                    }
+                    text.textContent = stats.alert_message;
+                    if (stats.source_link) link.href = stats.source_link;
+                }
+            }
+
+            if (Array.isArray(history) && history.length > 0 && typeof plaTrendChart !== 'undefined') {
+                plaTrendChart.data.labels = history.map(d => d.label);
+                plaTrendChart.data.datasets[0].data = history.map(d => d.median);
+                plaTrendChart.data.datasets[1].data = history.map(d => d.other);
+                plaTrendChart.data.datasets[2].data = history.map(d => d.vessels);
+                plaTrendChart.update();
+            }
+        }
+
+        async function fetchLiveNews() {
+            const statusEl = document.getElementById('rss-status');
+            if (statusEl) statusEl.textContent = '正在同步最新公開快訊...';
+
+            // 第一優先：讀取由 GitHub Actions 每 30 分鐘排程產出的本地 data.json（無跨網域與限流問題）
+            try {
+                const localRes = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (localRes.ok) {
+                    const localData = await localRes.json();
+                    if (localData && Array.isArray(localData.items) && localData.items.length > 0) {
+                        renderLiveNews(localData.items);
+                        applyMndAutoData(localData.mnd_stats, localData.mnd_history);
+                        if (statusEl) {
+                            statusEl.textContent = `已連線自動排程（含國防部／USNI／防衛省，最後更新：${localData.updated_at || '剛剛'}）`;
+                        }
+                        return;
+                    }
+                }
+            } catch (localErr) {
+                // 若尚未部署排程檔或處於單檔預覽環境，自動往下執行即時 RSS 備援
+            }
+
+            // 第二優先：直接透過公開 rss2json 介面即時抓取
+            const rssUrl = encodeURIComponent('https://news.google.com/rss/search?q=台海+OR+共機+OR+印太軍事&hl=zh-TW&gl=TW&ceid=TW:zh-Hant');
+            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`;
+
+            try {
+                const res = await fetch(apiUrl);
+                if (!res.ok) throw new Error('Network response not ok');
+                const data = await res.json();
+                if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+                    const formatted = data.items.slice(0, 4).map(it => ({
+                        title: it.title,
+                        pubDate: (it.pubDate || '').slice(0, 10),
+                        source: it.author || 'Google News RSS',
+                        link: it.link
+                    }));
+                    renderLiveNews(formatted);
+                    if (statusEl) statusEl.textContent = '已連線即時 RSS 新聞源（每 15 分鐘自動刷新）';
+                } else {
+                    throw new Error('Empty RSS feed');
+                }
+            } catch (err) {
+                // 第三優先：若環境封鎖外部 API 或超過頻率限制，自動無縫切換為內建最新整理快訊
+                renderLiveNews(fallbackNews);
+                if (statusEl) statusEl.textContent = '已載入最新整合公開快訊（備援模式）';
+            }
+        }
+
+        // 部署教學 Modal 控制
+        function openDeployModal() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeployModal() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+      // 初始化頁面
+        window.onload = function () {
+            renderTimeline('all');
+            renderIndoPac('all');
+            updateSimulator();
+            updateClock();
+            setInterval(updateClock, 1000);
+            fetchLiveNews();
+            // 網頁開啟期間每 15 分鐘自動檢查一次最新資料
+            setInterval(fetchLiveNews, 15 * 60 * 1000);
+        };
+    </script>
+</body>
+</html>
